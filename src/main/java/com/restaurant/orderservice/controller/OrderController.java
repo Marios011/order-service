@@ -19,7 +19,7 @@ public class OrderController {
         this.orderService = orderService;
     }
 
-    @PostMapping
+    @PostMapping("/{menuItemId}")
     public ResponseEntity<OrderEntity> createOrder(@RequestBody OrderEntity order, @PathVariable Long menuItemId) {
 
         return ResponseEntity.ok(orderService.createOrder(order,  menuItemId));
