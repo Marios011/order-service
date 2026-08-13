@@ -1,6 +1,8 @@
 package com.restaurant.orderservice.controller;
 
 
+import com.restaurant.orderservice.dto.CreateOrderRequest;
+import com.restaurant.orderservice.dto.PaymentRequest;
 import com.restaurant.orderservice.model.OrderEntity;
 import com.restaurant.orderservice.service.OrderService;
 import org.springframework.http.ResponseEntity;
@@ -19,10 +21,10 @@ public class OrderController {
         this.orderService = orderService;
     }
 
-    @PostMapping("/{menuItemId}")
-    public ResponseEntity<OrderEntity> createOrder(@RequestBody OrderEntity order, @PathVariable Long menuItemId) {
+    @PostMapping
+    public ResponseEntity<OrderEntity> createOrder(@RequestBody CreateOrderRequest request) {
 
-        return ResponseEntity.ok(orderService.createOrder(order,  menuItemId));
+        return ResponseEntity.ok(orderService.createOrder(request));
     }
 
     @GetMapping
@@ -30,5 +32,18 @@ public class OrderController {
 
         return ResponseEntity.ok(orderService.getAllOrders());
     }
+
+    @PutMapping("{id}/pay")
+    public ResponseEntity<OrderEntity> payOrder(@PathVariable long id, @RequestBody PaymentRequest request) {
+        return ResponseEntity.ok(orderService.payOrder(id, request));
+    }
+
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<OrderEntity> deleteOrder(@PathVariable long id) {
+        orderService.deleteOrder(id);
+        return ResponseEntity.noContent().build();
+    }
+
 
 }

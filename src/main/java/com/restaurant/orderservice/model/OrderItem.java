@@ -1,4 +1,7 @@
+package com.restaurant.orderservice.model;
 
+import com.restaurant.orderservice.model.OrderEntity;
+import jakarta.persistence.*;
 
 @Entity
 public class OrderItem {
@@ -6,7 +9,7 @@ public class OrderItem {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    private String menuItemId;
+    private Long menuItemId;
     private Integer quantity;
     private String note;
 
@@ -24,6 +27,7 @@ public class OrderItem {
     public Long getMenuItemId() {
         return menuItemId;
     }
+
     public void setMenuItemId(Long menuItemId) {
         this.menuItemId = menuItemId;
     }
