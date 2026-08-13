@@ -13,7 +13,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -37,8 +36,6 @@ public class OrderService {
         order.setStatus(request.getStatus());
         order.setTotal(request.getTotal());
 
-        List<OrderItem> orderItems = new ArrayList<>();
-
         for(OrderItemRequest itemRequest : request.getItems()){
             String url ="http://localhost:9000/api/products/" + itemRequest.getMenuItemId();
 
@@ -55,7 +52,7 @@ public class OrderService {
                 orderItem.setNote(itemRequest.getNote());
                 orderItem.setOrder(order);
 
-                orderItems.add(orderItem);
+                order.getItems().add(orderItem);
 
             }catch(HttpClientErrorException.NotFound e){
                 throw new RuntimeException("Product not found with id: " + itemRequest.getMenuItemId());
@@ -65,8 +62,6 @@ public class OrderService {
 
 
         }
-
-        order.setItems(orderItems);
 
         OrderEntity savedOrder = orderRepository.save(order);
         rabbitTemplate.convertAndSend("order_exchange", "order_routing_key", savedOrder);
