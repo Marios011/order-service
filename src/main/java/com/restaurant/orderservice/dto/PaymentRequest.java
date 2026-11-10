@@ -1,10 +1,8 @@
 package com.restaurant.orderservice.dto;
 
 public class PaymentRequest {
-
     private String paymentMethod;
 
-    public PaymentRequest() {}
 
     public String getPaymentMethod() {
         return paymentMethod;
