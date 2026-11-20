@@ -2,16 +2,16 @@ package com.restaurant.orderservice.service;
 
 
 import com.restaurant.orderservice.dto.MenuItemDto;
-import com.restaurant.orderservice.dto.OrderItemRequest;
-import com.restaurant.orderservice.dto.CreateOrderRequest;
-import com.restaurant.orderservice.dto.PaymentRequest;
 import com.restaurant.orderservice.model.OrderEntity;
-import com.restaurant.orderservice.model.OrderItem;
 import com.restaurant.orderservice.repository.OrderRepository;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
+import com.restaurant.orderservice.dto.CreateOrderRequest;
+import com.restaurant.orderservice.dto.CreateOrderItemRequest;
+import com.restaurant.orderservice.model.OrderItem;
+import java.util.ArrayList;
 
 import java.util.List;
 
@@ -31,37 +31,57 @@ public class OrderService {
 
     public OrderEntity createOrder(CreateOrderRequest request) {
 
-        OrderEntity order  = new OrderEntity();
-        order.setTableId(Long.valueOf(request.getTable()));
+        if (request.getItems() == null || request.getItems().isEmpty()) {
+            throw new IllegalArgumentException("Order must contain at least one item.");
+        }
+
+        OrderEntity order = new OrderEntity();
+        order.setTableId(request.getTableId());
         order.setStatus(request.getStatus());
-        order.setTotal(request.getTotal());
+        order.setPaymentMethod(request.getPaymentMethod());
 
-        for(OrderItemRequest itemRequest : request.getItems()){
-            String url ="http://localhost:9000/api/products/" + itemRequest.getMenuItemId();
+        List<OrderItem> orderItems = new ArrayList<>();
+        double total=0;
 
-            try{
-                MenuItemDto menuItem = restTemplate.getForObject(url, MenuItemDto.class);
-
-                if(menuItem == null || !menuItem.isAvailable()){
-                    throw new RuntimeException("Menu item not found or not available for id: " + itemRequest.getMenuItemId());
-                }
-
-                OrderItem orderItem = new OrderItem();
-                orderItem.setMenuItemId(itemRequest.getMenuItemId());
-                orderItem.setQuantity(itemRequest.getQuantity());
-                orderItem.setNote(itemRequest.getNote());
-                orderItem.setOrder(order);
-
-                order.getItems().add(orderItem);
-
-            }catch(HttpClientErrorException.NotFound e){
-                throw new RuntimeException("Product not found with id: " + itemRequest.getMenuItemId());
-            }catch(Exception e){
-                throw new RuntimeException("Error in communication with menu service: " + e.getMessage());
+        for (CreateOrderItemRequest requestedItem : request.getItems()) {
+            if (requestedItem.getMenuItemId() == null
+                    || requestedItem.getQuantity() == null
+                    || requestedItem.getQuantity() <= 0) {
+                throw new IllegalArgumentException(
+                        "Each item needs a product ID and positive quantity.");
             }
 
+            String url = "http://menu-service:8080/api/products/"
+                    + requestedItem.getMenuItemId();
 
+            MenuItemDto menuItem;
+            try {
+                menuItem = restTemplate.getForObject(url, MenuItemDto.class);
+            } catch (HttpClientErrorException.NotFound e) {
+                throw new RuntimeException(
+                        "Product not found with id: " + requestedItem.getMenuItemId(), e);
+            } catch (Exception e) {
+                throw new RuntimeException(
+                        "Error communicating with menu service: " + e.getMessage(), e);
+            }
+
+            if (menuItem == null || !menuItem.isAvailable()) {
+                throw new RuntimeException(
+                        "Menu item not found or not available: "
+                                + requestedItem.getMenuItemId());
+            }
+            OrderItem item = new OrderItem();
+            item.setMenuItemId(menuItem.getId());
+            item.setQuantity(requestedItem.getQuantity());
+            item.setNote(requestedItem.getNote());
+            item.setOrder(order);
+
+            orderItems.add(item);
+            total += menuItem.getPrice() * requestedItem.getQuantity();
         }
+
+        order.setItems(orderItems);
+        order.setTotal(total);
 
         OrderEntity savedOrder = orderRepository.save(order);
         rabbitTemplate.convertAndSend("order_exchange", "order_routing_key", savedOrder);
@@ -69,25 +89,27 @@ public class OrderService {
 
     }
 
+
+
+
     public List<OrderEntity> getAllOrders() {
         return orderRepository.findAll();
     }
-
-    public OrderEntity payOrder(Long id, PaymentRequest request) {
-        OrderEntity order = orderRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Order not found with id: " + id));
-
-        order.setPaymentMethod(request.getPaymentMethod());
-        order.setStatus("Paid");
-
-        return orderRepository.save(order);
-    }
-
-
 
     public void deleteOrder(Long id){
         orderRepository.deleteById(id);
     }
 
+
+    public OrderEntity payOrder(Long orderId, String paymentMethod) {
+
+        OrderEntity order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new RuntimeException("Order not found with id: " + orderId));
+
+
+        order.setStatus("PAID");
+        order.setPaymentMethod(paymentMethod);
+        return orderRepository.save(order);
+    }
 
 }
