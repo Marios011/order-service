@@ -1,13 +1,16 @@
 package com.restaurant.orderservice.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 
 public class CreateOrderRequest {
 
+    private Long tableId;
     private String table;
     private String status;
     private double total;
-    private List<OrderItemRequest> items;
+    private String paymentMethod;
+    private List<CreateOrderItemRequest> items;
 
     public CreateOrderRequest() {}
 
@@ -17,6 +20,26 @@ public class CreateOrderRequest {
 
     public void setTable(String table) {
         this.table = table;
+    }
+
+    @JsonProperty("tableId")
+    public Long getTableId() {
+        if (tableId != null) {
+            return tableId;
+        }
+        if (table != null && !table.isBlank()) {
+            try {
+                return Long.parseLong(table);
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    @JsonProperty("tableId")
+    public void setTableId(Long tableId) {
+        this.tableId = tableId;
     }
 
     public String getStatus() {
@@ -35,11 +58,19 @@ public class CreateOrderRequest {
         this.total = total;
     }
 
-    public List<OrderItemRequest> getItems() {
+    public String getPaymentMethod() {
+        return paymentMethod;
+    }
+
+    public void setPaymentMethod(String paymentMethod) {
+        this.paymentMethod = paymentMethod;
+    }
+
+    public List<CreateOrderItemRequest> getItems() {
         return items;
     }
 
-    public void setItems(List<OrderItemRequest> items) {
+    public void setItems(List<CreateOrderItemRequest> items) {
         this.items = items;
     }
 

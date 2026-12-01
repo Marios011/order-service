@@ -8,6 +8,8 @@ public class MenuItemDto {
     private String name;
     private double price;
     private String category;
+    @JsonProperty("available")
+    private boolean available;
 
 
     public MenuItemDto(){}
@@ -52,6 +54,13 @@ public class MenuItemDto {
         this.category = category;
     }
 
+    public boolean isAvailable() {
+        return available;
+    }
+
+    public void setAvailable(boolean available) {
+        this.available = available;
+    }
 
 
 }
