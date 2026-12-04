@@ -5,9 +5,12 @@ import com.restaurant.orderservice.dto.MenuItemDto;
 import com.restaurant.orderservice.model.OrderEntity;
 import com.restaurant.orderservice.repository.OrderRepository;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.server.ResponseStatusException;
 import com.restaurant.orderservice.dto.CreateOrderRequest;
 import com.restaurant.orderservice.dto.CreateOrderItemRequest;
 import com.restaurant.orderservice.model.OrderItem;
@@ -58,15 +61,20 @@ public class OrderService {
             try {
                 menuItem = restTemplate.getForObject(url, MenuItemDto.class);
             } catch (HttpClientErrorException.NotFound e) {
-                throw new RuntimeException(
-                        "Product not found with id: " + requestedItem.getMenuItemId(), e);
-            } catch (Exception e) {
-                throw new RuntimeException(
-                        "Error communicating with menu service: " + e.getMessage(), e);
+                throw new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Product not found with id: " + requestedItem.getMenuItemId(),
+                        e);
+            } catch (RestClientException e) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_GATEWAY,
+                        "Error communicating with menu service",
+                        e);
             }
 
             if (menuItem == null || !menuItem.isAvailable()) {
-                throw new RuntimeException(
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
                         "Menu item not found or not available: "
                                 + requestedItem.getMenuItemId());
             }
@@ -104,7 +112,9 @@ public class OrderService {
     public OrderEntity payOrder(Long orderId, String paymentMethod) {
 
         OrderEntity order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new RuntimeException("Order not found with id: " + orderId));
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Order not found with id: " + orderId));
 
 
         order.setStatus("PAID");

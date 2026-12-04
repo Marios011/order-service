@@ -1,5 +1,6 @@
 package com.restaurant.orderservice.dto;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 public class MenuItemDto {
@@ -9,7 +10,8 @@ public class MenuItemDto {
     private double price;
     private String category;
     @JsonProperty("available")
-    private boolean available;
+    @JsonAlias("isAvailable")
+    private Boolean available;
 
 
     public MenuItemDto(){}
@@ -54,11 +56,15 @@ public class MenuItemDto {
         this.category = category;
     }
 
-    public boolean isAvailable() {
+    public Boolean getAvailable() {
         return available;
     }
 
-    public void setAvailable(boolean available) {
+    public boolean isAvailable() {
+        return Boolean.TRUE.equals(available);
+    }
+
+    public void setAvailable(Boolean available) {
         this.available = available;
     }
 
