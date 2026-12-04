@@ -61,7 +61,7 @@ public class MenuItemDto {
     }
 
     public boolean isAvailable() {
-        return Boolean.TRUE.equals(available);
+        return !Boolean.FALSE.equals(available);
     }
 
     public void setAvailable(Boolean available) {
