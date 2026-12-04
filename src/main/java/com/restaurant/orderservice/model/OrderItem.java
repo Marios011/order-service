@@ -1,6 +1,6 @@
 package com.restaurant.orderservice.model;
 
-import com.restaurant.orderservice.model.OrderEntity;
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 
 @Entity
@@ -15,7 +15,7 @@ public class OrderItem {
 
     @ManyToOne
     @JoinColumn(name="order_id")
-
+    @JsonBackReference
     private OrderEntity order;
 
     public OrderItem() {}

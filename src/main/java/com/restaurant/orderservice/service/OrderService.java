@@ -35,7 +35,9 @@ public class OrderService {
     public OrderEntity createOrder(CreateOrderRequest request) {
 
         if (request.getItems() == null || request.getItems().isEmpty()) {
-            throw new IllegalArgumentException("Order must contain at least one item.");
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Order must contain at least one item.");
         }
 
         OrderEntity order = new OrderEntity();
@@ -50,7 +52,8 @@ public class OrderService {
             if (requestedItem.getMenuItemId() == null
                     || requestedItem.getQuantity() == null
                     || requestedItem.getQuantity() <= 0) {
-                throw new IllegalArgumentException(
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
                         "Each item needs a product ID and positive quantity.");
             }
 
