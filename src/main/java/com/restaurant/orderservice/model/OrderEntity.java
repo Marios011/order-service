@@ -15,6 +15,8 @@ public class OrderEntity {
 
     private Long tableId;
 
+    private String tableName;
+
     private String status;
 
     private Double total;
@@ -42,6 +44,14 @@ public class OrderEntity {
 
     public void setTableId(Long tableId) {
         this.tableId = tableId;
+    }
+
+    public String getTableName() {
+        return tableName;
+    }
+
+    public void setTableName(String tableName) {
+        this.tableName = tableName;
     }
 
     public String getStatus() {

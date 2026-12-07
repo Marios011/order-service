@@ -95,6 +95,8 @@ public class OrderService {
 
         order.setItems(orderItems);
         order.setTotal(total);
+        order.setTableId(request.getTableId());
+        order.setTableName(request.getTable());
 
         OrderEntity savedOrder = orderRepository.save(order);
         rabbitTemplate.convertAndSend("order_exchange", "order_routing_key", savedOrder);
