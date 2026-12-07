@@ -14,10 +14,14 @@ public class CreateOrderRequest {
 
     public CreateOrderRequest() {}
 
+    @JsonProperty("tableName")
     public String getTable() {
         return table;
     }
 
+
+    @JsonProperty("tableName")
+    @JsonAlias("table")
     public void setTable(String table) {
         this.table = table;
     }
