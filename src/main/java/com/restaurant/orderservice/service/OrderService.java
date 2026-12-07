@@ -83,6 +83,8 @@ public class OrderService {
             }
             OrderItem item = new OrderItem();
             item.setMenuItemId(menuItem.getId());
+            item.setMenuItemName(menuItem.getName());
+            item.setMenuItemPrice(menuItem.getPrice());
             item.setQuantity(requestedItem.getQuantity());
             item.setNote(requestedItem.getNote());
             item.setOrder(order);
