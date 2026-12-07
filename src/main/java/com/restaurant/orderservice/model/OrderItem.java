@@ -10,6 +10,8 @@ public class OrderItem {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private Long menuItemId;
+    private String menuItemName;
+    private Double menuItemPrice;
     private Integer quantity;
     private String note;
 
@@ -30,6 +32,20 @@ public class OrderItem {
 
     public void setMenuItemId(Long menuItemId) {
         this.menuItemId = menuItemId;
+    }
+
+    public String getMenuItemName() {
+        return menuItemName;
+    }
+    public void setMenuItemName(String menuItemName) {
+        this.menuItemName = menuItemName;
+    }
+
+    public Double getMenuItemPrice() {
+        return menuItemPrice;
+    }
+    public void setMenuItemPrice(Double menuItemPrice) {
+        this.menuItemPrice = menuItemPrice;
     }
 
     public Integer getQuantity() {
