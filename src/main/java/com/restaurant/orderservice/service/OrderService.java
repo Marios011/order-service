@@ -115,7 +115,7 @@ public class OrderService {
     public OrderEntity removeItem(Long id, Long orderItemId){
 
         OrderEntity order = orderRepository.findById(id)
-                orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found with id: " + id));
+                .orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found with id: " + id));
 
         if(!"Open".equals(order.getStatus())){
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Order status must be Open.");
