@@ -111,6 +111,34 @@ public class OrderService {
         return orderRepository.findAll();
     }
 
+    @Transactional
+    public OrderEntity removeItem(Long id, Long orderItemId){
+
+        OrderEntity order = orderRepository.findById(id)
+                orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found with id: " + id));
+
+        if(!"Open".equals(order.getStatus())){
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Order status must be Open.");
+        }
+
+        boolean removed = order.getItems().removeIf(i->itemId.equals(i.getId()));
+
+        if(!removed){
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found with id: " + id);
+        }
+
+        if(order.getItems().isEmty()){
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Order status is emty.");
+        }
+
+        order.setTotal(order.getItems().stream()
+                .mapToDouble(i->i.getMenuItemPrice()*i.getQuantity())
+                .sum());
+
+        return orderRepository.save(order);
+
+    }
+
     public void deleteOrder(Long id){
         orderRepository.deleteById(id);
     }

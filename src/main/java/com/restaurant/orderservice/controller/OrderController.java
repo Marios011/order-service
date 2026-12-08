@@ -41,6 +41,13 @@ public class OrderController {
     }
 
 
+    @DeleteMapping("/{id}/items/{orderItemId}")
+    public ResponseEntity<OrderEntity> removeItem(@PathVariable Long id, @PathVariable Long orderItemId) {
+
+        return ResponseEntity.ok(orderService.removeItem(id, orderItemId));
+    }
+
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteOrder(@PathVariable Long id) {
 
