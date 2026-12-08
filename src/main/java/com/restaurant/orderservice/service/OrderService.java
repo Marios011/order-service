@@ -7,6 +7,7 @@ import com.restaurant.orderservice.repository.OrderRepository;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
@@ -121,13 +122,13 @@ public class OrderService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Order status must be Open.");
         }
 
-        boolean removed = order.getItems().removeIf(i->itemId.equals(i.getId()));
+        boolean removed = order.getItems().removeIf(i->orderItemId.equals(i.getId()));
 
         if(!removed){
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found with id: " + id);
         }
 
-        if(order.getItems().isEmty()){
+        if(order.getItems().isEmpty()){
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Order status is emty.");
         }
 
