@@ -50,48 +50,9 @@ public class OrderService {
         double total=0;
 
         for (CreateOrderItemRequest requestedItem : request.getItems()) {
-            if (requestedItem.getMenuItemId() == null
-                    || requestedItem.getQuantity() == null
-                    || requestedItem.getQuantity() <= 0) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Each item needs a product ID and positive quantity.");
-            }
-
-            String url = "http://menu-service:8080/api/products/"
-                    + requestedItem.getMenuItemId();
-
-            MenuItemDto menuItem;
-            try {
-                menuItem = restTemplate.getForObject(url, MenuItemDto.class);
-            } catch (HttpClientErrorException.NotFound e) {
-                throw new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Product not found with id: " + requestedItem.getMenuItemId(),
-                        e);
-            } catch (RestClientException e) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_GATEWAY,
-                        "Error communicating with menu service",
-                        e);
-            }
-
-            if (menuItem == null || !menuItem.isAvailable()) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Menu item not found or not available: "
-                                + requestedItem.getMenuItemId());
-            }
-            OrderItem item = new OrderItem();
-            item.setMenuItemId(menuItem.getId());
-            item.setMenuItemName(menuItem.getName());
-            item.setMenuItemPrice(menuItem.getPrice());
-            item.setQuantity(requestedItem.getQuantity());
-            item.setNote(requestedItem.getNote());
-            item.setOrder(order);
-
+            OrderItem item = buildOrderItem(requestedItem, order);
             orderItems.add(item);
-            total += menuItem.getPrice() * requestedItem.getQuantity();
+            total += item.getMenuItemPrice() * item.getQuantity();
         }
 
         order.setItems(orderItems);
@@ -103,6 +64,70 @@ public class OrderService {
         rabbitTemplate.convertAndSend("order_exchange", "order_routing_key", savedOrder);
         return savedOrder;
 
+    }
+
+
+    private OrderItem buildOrderItem(CreateOrderItemRequest requestedItem, OrderEntity order) {
+        if (requestedItem.getMenuItemId() == null
+                || requestedItem.getQuantity() == null
+                || requestedItem.getQuantity() <= 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Each item needs a product ID and positive quantity.");
+        }
+
+        String url = "http://menu-service:8080/api/products/" + requestedItem.getMenuItemId();
+
+        MenuItemDto menuItem;
+        try {
+            menuItem = restTemplate.getForObject(url, MenuItemDto.class);
+        } catch (HttpClientErrorException.NotFound e) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Product not found with id: " + requestedItem.getMenuItemId(), e);
+        } catch (RestClientException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_GATEWAY, "Error communicating with menu service", e);
+        }
+
+        if (menuItem == null || !menuItem.isAvailable()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Menu item not found or not available: " + requestedItem.getMenuItemId());
+        }
+
+        OrderItem item = new OrderItem();
+        item.setMenuItemId(menuItem.getId());
+        item.setMenuItemName(menuItem.getName());
+        item.setMenuItemPrice(menuItem.getPrice());
+        item.setQuantity(requestedItem.getQuantity());
+        item.setNote(requestedItem.getNote());
+        item.setOrder(order);
+        return item;
+    }
+
+
+    @Transactional
+    public OrderEntity updateOrder(Long existedOrderId, List<CreateOrderItemRequest> requestedItems) {
+
+        OrderEntity order = orderRepository.findById(existedOrderId)
+                .orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found with id: " + existedOrderId));
+
+        if(!isOpenStatus(order.getStatus())){
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Order status must be Open.");
+        }
+
+        List<OrderItem> newItems = new ArrayList<>();
+        for (CreateOrderItemRequest requestedItem : requestedItems) {
+            newItems.add(buildOrderItem(requestedItem, order));
+        }
+        order.getItems().addAll(newItems);
+
+        order.setTotal(order.getItems().stream()
+                .mapToDouble(i -> i.getMenuItemPrice() * i.getQuantity())
+                .sum());
+
+        return orderRepository.save(order);
     }
 
 
@@ -118,7 +143,7 @@ public class OrderService {
         OrderEntity order = orderRepository.findById(id)
                 .orElseThrow(()-> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found with id: " + id));
 
-        if(!"Open".equals(order.getStatus())){
+        if(!isOpenStatus(order.getStatus())){
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Order status must be Open.");
         }
 
@@ -142,6 +167,10 @@ public class OrderService {
 
     public void deleteOrder(Long id){
         orderRepository.deleteById(id);
+    }
+
+    private boolean isOpenStatus(String status) {
+        return status != null && "open".equalsIgnoreCase(status.trim());
     }
 
 

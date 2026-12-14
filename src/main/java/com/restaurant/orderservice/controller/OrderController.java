@@ -2,6 +2,7 @@ package com.restaurant.orderservice.controller;
 
 
 
+import com.restaurant.orderservice.dto.CreateOrderItemRequest;
 import com.restaurant.orderservice.dto.PaymentRequest;
 import com.restaurant.orderservice.model.OrderEntity;
 import com.restaurant.orderservice.service.OrderService;
@@ -26,6 +27,11 @@ public class OrderController {
     public ResponseEntity<OrderEntity> createOrder(@RequestBody CreateOrderRequest request) {
 
         return ResponseEntity.ok(orderService.createOrder(request));
+    }
+
+    @PostMapping("/{id}/items")
+    public ResponseEntity<OrderEntity> updateOrder(@PathVariable Long id, @RequestBody List<CreateOrderItemRequest> items) {
+        return ResponseEntity.ok(orderService.updateOrder(id, items));
     }
 
     @GetMapping
